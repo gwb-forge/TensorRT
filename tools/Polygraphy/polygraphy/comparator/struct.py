@@ -541,7 +541,9 @@ class AccuracyResult(TypedDict(lambda: tuple, lambda: list)):
             for iteration in iterations
             if output_name in iteration
         ]
-        if any(not hasattr(result, field) for result in results for field in fields):
+        if not fields or any(
+            not hasattr(result, field) for result in results for field in fields
+        ):
             G_LOGGER.critical(
                 f"Output: {output_name} | Cannot compute an averaged comparison because at "
                 f"least one iteration produced no comparable metrics (e.g. a shape "

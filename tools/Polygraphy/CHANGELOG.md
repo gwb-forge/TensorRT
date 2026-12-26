@@ -5,6 +5,8 @@ Dates are in YYYY-MM-DD format.
 
 ## vNext
 ### Fixed
+- Fixed `check_average=True` raising `AttributeError` instead of the missing-metrics
+  diagnostic when every iteration's output shapes mismatch.
 - Fixed `DataLoader` replacing fixed NumPy integer dimensions with default dimensions
   when generating inputs.
 - Fixed `util.array.pad` padding PyTorch tensors on the wrong side of each axis. The pre and post

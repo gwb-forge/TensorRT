@@ -952,6 +952,17 @@ class TestCompareAccuracyStreaming:
                 check_average=True,
             )
 
+    def test_check_average_all_shape_mismatches_is_fatal(self):
+        # When every iteration mismatches, no result carries metric fields, so the
+        # missing-metrics guard must still fire instead of reading thresholds off False.
+        stream = [_single_iteration({"r0": [0.0, 1.0], "r1": [0.0, 1.0, 2.0]})]
+        with pytest.raises(PolygraphyException, match="check_average"):
+            Comparator.compare_accuracy(
+                [stream],
+                compare_func=SimpleCompareFunc(check_error_stat="mean"),
+                check_average=True,
+            )
+
     def test_stream_accuracy_runner_set_mismatch_is_fatal(self):
         # Comparison pairs are resolved from the first iteration, so a later iteration with a
         # different set of runners must fail loudly.
