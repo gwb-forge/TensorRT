@@ -30,6 +30,7 @@ from polygraphy.tools.args import util as args_util
 from polygraphy.tools.surgeon.subtool.base import BaseSurgeonSubtool
 from polygraphy.datatype import DataType
 
+onnx = mod.lazy_import("onnx")
 onnx_backend = mod.lazy_import("polygraphy.backend.onnx")
 onnx_util = mod.lazy_import("polygraphy.backend.onnx.util")
 
@@ -212,4 +213,34 @@ class Extract(BaseSurgeonSubtool):
             )
 
         graph = onnx_backend.extract_subgraph(graph, input_metadata, output_metadata)
-        super().save_model(super().export_graph(graph))
+        model = super().export_graph(graph)
+
+        # `--outputs` carries no shape, so an intermediate tensor requested with
+        # fully explicit metadata can be saved with no shape field, which the
+        # ONNX checker rejects. Repair only the missing output shapes by
+        # running shape inference on a copy of the extracted model.
+        shapeless_outputs = [
+            output
+            for output in model.graph.output
+            if output.type.HasField("tensor_type")
+            and not output.type.tensor_type.HasField("shape")
+        ]
+        if shapeless_outputs:
+            inferred = onnx.shape_inference.infer_shapes(copy.deepcopy(model))
+            inferred_shapes = {
+                value.name: value.type.tensor_type.shape
+                for value in list(inferred.graph.value_info)
+                + list(inferred.graph.output)
+                if value.type.HasField("tensor_type")
+                and value.type.tensor_type.HasField("shape")
+            }
+            for output in shapeless_outputs:
+                if output.name in inferred_shapes:
+                    output.type.tensor_type.shape.CopyFrom(inferred_shapes[output.name])
+                else:
+                    G_LOGGER.warning(
+                        f"Could not infer a shape for output: {output.name}. "
+                        "It will be saved without a shape, which is not a valid ONNX model."
+                    )
+
+        super().save_model(model)

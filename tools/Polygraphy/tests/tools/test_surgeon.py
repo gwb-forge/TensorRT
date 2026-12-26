@@ -139,6 +139,33 @@ class TestSurgeonExtract:
             onnx_model_sanity_check(outmodel.name)
             assert not was_shape_inference_run(status, outmodel.name)
 
+    def test_explicit_metadata_intermediate_output_gets_shape(
+        self, poly_surgeon_extract
+    ):
+        # Regression test: `--outputs` carries no shape, so an intermediate
+        # tensor extracted with fully explicit metadata used to be saved with
+        # no shape field, which the ONNX checker rejects.
+        with util.NamedTemporaryFile() as outmodel:
+            poly_surgeon_extract(
+                [
+                    ONNX_MODELS["identity_identity"].path,
+                    "-o",
+                    outmodel.name,
+                    "--inputs",
+                    "X:[64,64]:float32",
+                    "--outputs",
+                    "identity_out_0:float32",
+                ]
+            )
+            onnx.checker.check_model(outmodel.name, full_check=True)
+            model = onnx.load(outmodel.name)
+            (output,) = model.graph.output
+            assert output.name == "identity_out_0"
+            assert [dim.dim_value for dim in output.type.tensor_type.shape.dim] == [
+                64,
+                64,
+            ]
+
     def test_onnx_shape_inference_if_no_metadata(
         self, poly_surgeon_extract, onnx_model_sanity_check
     ):

@@ -5,6 +5,10 @@ Dates are in YYYY-MM-DD format.
 
 ## vNext
 ### Fixed
+- Fixed `surgeon extract` saving a graph output with no shape field when an intermediate
+  tensor was requested with fully explicit input/output metadata. The saved model was
+  rejected by the ONNX checker; missing output shapes are now repaired via shape
+  inference on the extracted model.
 - Fixed `DataLoader` replacing fixed NumPy integer dimensions with default dimensions
   when generating inputs.
 - Fixed `util.array.pad` padding PyTorch tensors on the wrong side of each axis. The pre and post
